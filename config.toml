@@ -1,0 +1,17 @@
+[feeder]
+kind = "coingecko"
+base_url = "https://api.coingecko.com/api/v3"
+
+[pairs]
+coins = ["bitcoin", "ethereum", "solana"]
+vs_currency = "usd"
+
+[interval]
+seconds = 30
+
+[output]
+format = "csv"
+path = "data"
+
+[historical]
+days = 50
