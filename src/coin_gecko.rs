@@ -84,18 +84,12 @@ impl CoinGeckoFeeder {
         Ok(points)
     }
 
-    /// Fetch N days of historical price data for a given coin
-    pub async fn fetch_historical(
+    async fn fetch_data(
         &self,
+        url: String,
         coin_id: &str,
         vs_currency: &str,
-        days: u32,
     ) -> Result<Vec<PricePoint>, CoinGeckoFeederError> {
-        let url = format!(
-            "{}/coins/{}/market_chart?vs_currency={}&days={}",
-            self.base_url, coin_id, vs_currency, days
-        );
-
         let resp = self
             .client
             .get(&url)
@@ -113,9 +107,7 @@ impl CoinGeckoFeeder {
             .into_iter()
             .map(|(timestamp_ms, price)| {
                 let millis = timestamp_ms.round() as i64;
-
-                // New chrono-style constructor: DateTime::<Utc>::from_timestamp_millis
-                let timestamp: DateTime<Utc> = DateTime::<Utc>::from_timestamp_millis(millis)
+                let timestamp = DateTime::<Utc>::from_timestamp_millis(millis)
                     .ok_or(CoinGeckoFeederError::TimestampTranslation)?;
 
                 Ok(PricePoint {
@@ -125,8 +117,41 @@ impl CoinGeckoFeeder {
                     price,
                 })
             })
-            .collect::<Result<Vec<_>, CoinGeckoFeederError>>()?;
-
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(data)
+    }
+
+    /// Fetch N days of historical price data for a given coin
+    pub async fn fetch_historical(
+        &self,
+        coin_id: &str,
+        vs_currency: &str,
+        days: u32,
+    ) -> Result<Vec<PricePoint>, CoinGeckoFeederError> {
+        let url = format!(
+            "{}/coins/{}/market_chart?vs_currency={}&days={}",
+            self.base_url, coin_id, vs_currency, days
+        );
+
+        self.fetch_data(url, coin_id, vs_currency).await
+    }
+
+    /// Fetch historical price data for a given coin for a given range
+    pub async fn fetch_historical_range(
+        &self,
+        coin_id: &str,
+        vs_currency: &str,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<PricePoint>, CoinGeckoFeederError> {
+        let from_secs = from.timestamp();
+        let to_secs = to.timestamp();
+
+        let url = format!(
+            "{}/coins/{}/market_chart/range?vs_currency={}&from={}&to={}",
+            self.base_url, coin_id, vs_currency, from_secs, to_secs
+        );
+
+        self.fetch_data(url, coin_id, vs_currency).await
     }
 }

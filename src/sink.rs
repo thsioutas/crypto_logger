@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
-use csv::WriterBuilder;
-use serde::Serialize;
-use std::fs::OpenOptions;
+use csv::{ReaderBuilder, WriterBuilder};
+use serde::{Deserialize, Serialize};
+use std::fs::{File, OpenOptions};
 use std::path::PathBuf;
 use thiserror::Error;
 
@@ -21,7 +21,7 @@ pub struct CsvSink {
     output_dir: PathBuf,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 struct PriceRow {
     timestamp: DateTime<Utc>,
     price: f64,
@@ -108,5 +108,27 @@ impl CsvSink {
             .map_err(|err| CsvSinkError::Flush(err.to_string()))?;
 
         Ok(())
+    }
+
+    pub fn last_timestamp_for(
+        &self,
+        coin_id: &str,
+        vs_currency: &str,
+    ) -> Result<Option<DateTime<Utc>>, CsvSinkError> {
+        let filename = self.filename(coin_id, vs_currency);
+        if !std::path::Path::new(&filename).exists() {
+            return Ok(None);
+        }
+
+        let file = File::open(&filename).map_err(|e| CsvSinkError::OpenFile(e.to_string()))?;
+        let mut rdr = ReaderBuilder::new().has_headers(true).from_reader(file);
+
+        let mut last_ts: Option<DateTime<Utc>> = None;
+        for result in rdr.deserialize::<PriceRow>() {
+            let row = result.map_err(|e| CsvSinkError::DataSerialization(e.to_string()))?;
+            last_ts = Some(row.timestamp);
+        }
+
+        Ok(last_ts)
     }
 }

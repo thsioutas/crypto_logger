@@ -12,6 +12,7 @@ stores them as CSV time series.
 ## How it works
 
 ### Configuration
+
 ```toml
 [feeder]
 kind = "coingecko"
@@ -21,7 +22,7 @@ base_url = "https://api.coingecko.com/api/v3"
 coins = ["bitcoin", "ethereum", "solana"]
 vs_currency = "usd"
 
-[interval]
+[live]
 seconds = 30
 
 [output]
@@ -29,23 +30,27 @@ format = "csv"
 path = "data"
 
 [historical]
-days = 50
+days = 60
 ```
 
 ### Historical Bootstrap
 
 For each coin:
 
-* If the CSV file does not exist (and `historical` configuration is given):
-
-  * Fetch the last N days of historical prices (market_chart endpoint)
-  * Write them chronologically into data/\<coin\>_\<vs_currency\>.csv
+* If the `historical` configuration is given:
+  * and the output file is empty (or it doesn't exist):
+    * Fetch the last N days of historical prices (market_chart endpoint)
+    * Write them chronologically into data/\<coin\>_\<vs_currency\>.csv
+  * or, if the output file already contains some data:
+    * Fetch the missing entries from the last timestamp until now
+    * Write them chronologically into data/\<coin\>_\<vs_currency\>.csv
 
 #### Real-Time Price Logging
 
-After historical seeding, the logger runs a loop:
+After historical seeding, if the `live` configuration is given,
+the logger runs a loop:
 
-* Every interval.seconds
+* Every live.seconds
 * Fetch current prices for all coins
 * Updates the relevant csv file(s)
 

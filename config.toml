@@ -6,12 +6,12 @@ base_url = "https://api.coingecko.com/api/v3"
 coins = ["bitcoin", "ethereum", "solana"]
 vs_currency = "usd"
 
-[interval]
+[live]
 seconds = 30
+
+[historical]
+days = 50
 
 [output]
 format = "csv"
 path = "data"
-
-[historical]
-days = 50

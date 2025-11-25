@@ -16,9 +16,9 @@ pub enum ConfigError {
 pub struct Config {
     pub feeder: FeederConfig,
     pub pairs: PairsConfig,
-    pub interval: IntervalConfig,
-    pub output: OutputConfig,
+    pub live: Option<LiveConfig>,
     pub historical: Option<HistoricalConfig>,
+    pub output: OutputConfig,
 }
 
 #[derive(Debug, Deserialize)]
@@ -34,7 +34,7 @@ pub struct PairsConfig {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct IntervalConfig {
+pub struct LiveConfig {
     pub seconds: u64,
 }
 
