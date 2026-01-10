@@ -34,7 +34,7 @@ impl Logger {
             config.feeder.base_url,
             config.pairs.coins.clone(),
             config.pairs.vs_currency.clone(),
-        );
+        )?;
         // TODO: match output
         let sink = CsvSink::new(config.output.path);
 

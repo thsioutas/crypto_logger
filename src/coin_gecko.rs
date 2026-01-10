@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use reqwest::Client;
+use reqwest::{header, Client};
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use thiserror::Error;
@@ -8,6 +8,8 @@ use crate::types::PricePoint;
 
 #[derive(Error, Debug)]
 pub enum CoinGeckoFeederError {
+    #[error("failed to build HTTP client: {0}")]
+    ClientBuild(String),
     #[error("failed to send GET request: {0}")]
     SendGetRequest(String),
     #[error("unexpected status code: {0}")]
@@ -35,13 +37,25 @@ struct MarketChartResponse {
 }
 
 impl CoinGeckoFeeder {
-    pub fn new(base_url: String, coins: HashSet<String>, vs_currency: String) -> Self {
-        Self {
-            client: Client::new(),
+    pub fn new(base_url: String, coins: HashSet<String>, vs_currency: String) -> Result<Self, CoinGeckoFeederError> {
+        let mut headers = header::HeaderMap::new();
+        headers.insert(
+            header::ACCEPT,
+            header::HeaderValue::from_static("application/json"),
+        );
+
+        let client = Client::builder()
+            .user_agent("crypto_logger/1.0")
+            .default_headers(headers)
+            .build()
+            .map_err(|e| CoinGeckoFeederError::ClientBuild(e.to_string()))?;
+
+        Ok(Self {
+            client,
             base_url,
             coins,
             vs_currency,
-        }
+        })
     }
 
     pub async fn fetch_prices(&self) -> Result<Vec<PricePoint>, CoinGeckoFeederError> {
